@@ -1,8 +1,17 @@
 package com.kochvisuals.client;
 
+import com.kochvisuals.client.gui.ClickGuiScreen;
 import com.kochvisuals.core.module.ModuleRegistry;
 import net.fabricmc.api.ClientModInitializer;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
 import net.fabricmc.loader.api.FabricLoader;
+import net.minecraft.client.KeyMapping;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.player.Input;
+import net.minecraft.client.KeyMapping;
+import com.mojang.blaze3d.platform.InputConstants;
+import org.lwjgl.glfw.GLFW;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -11,10 +20,29 @@ public final class KochVisualsClient implements ClientModInitializer {
     public static final String MOD_ID = "kochvisuals";
     public static final Logger LOGGER = LoggerFactory.getLogger(MOD_ID);
     private static final ModuleRegistry MODULES = new ModuleRegistry();
+    private static KeyMapping clickGuiKey;
 
     @Override
     public void onInitializeClient() {
         MODULES.registerBuiltIns();
+
+        clickGuiKey = KeyBindingHelper.registerKeyBinding(new KeyMapping(
+                "key.kochvisuals.clickgui",
+                InputConstants.Type.KEYSYM,
+                GLFW.GLFW_KEY_RIGHT_SHIFT,
+                "category.kochvisuals"
+        ));
+
+        ClientTickEvents.END_CLIENT_TICK.register(client -> {
+            while (clickGuiKey.consumeClick()) {
+                if (client.screen == null) {
+                    client.setScreen(new ClickGuiScreen(MODULES));
+                } else if (client.screen instanceof ClickGuiScreen) {
+                    client.setScreen(null);
+                }
+            }
+        });
+
         String version = FabricLoader.getInstance().getModContainer(MOD_ID)
                 .map(container -> container.getMetadata().getVersion().getFriendlyString())
                 .orElse("unknown");
