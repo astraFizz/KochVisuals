@@ -6,6 +6,7 @@ import com.kochvisuals.core.module.ModuleCategory;
 import com.kochvisuals.core.module.ModuleRegistry;
 import com.kochvisuals.core.module.impl.WatermarkModule;
 import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.Style;
@@ -153,9 +154,11 @@ public final class ClickGuiScreen extends Screen {
     }
 
     @Override
-    public boolean mouseClicked(double mouseX, double mouseY, int button) {
-        if (button != 0) return super.mouseClicked(mouseX, mouseY, button);
+    public boolean mouseClicked(MouseButtonEvent click, boolean doubled) {
+        if (click.button() != 0) return super.mouseClicked(click, doubled);
 
+        double mouseX = click.x();
+        double mouseY = click.y();
         int tabWidth = tabWidth();
         if (mouseY >= tabTop() && mouseY <= tabTop() + 28) {
             for (int i = 0; i < ModuleCategory.values().length; i++) {
@@ -203,7 +206,7 @@ public final class ClickGuiScreen extends Screen {
                 return true;
             }
         }
-        return super.mouseClicked(mouseX, mouseY, button);
+        return super.mouseClicked(click, doubled);
     }
 
     @Override
