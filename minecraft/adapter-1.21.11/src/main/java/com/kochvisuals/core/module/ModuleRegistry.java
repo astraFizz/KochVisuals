@@ -1,5 +1,9 @@
 package com.kochvisuals.core.module;
 
+import com.kochvisuals.client.config.KochVisualsConfig;
+import com.kochvisuals.core.module.impl.CoordinatesModule;
+import com.kochvisuals.core.module.impl.WatermarkModule;
+
 import java.util.Collection;
 import java.util.Collections;
 import java.util.LinkedHashMap;
@@ -21,6 +25,11 @@ public final class ModuleRegistry {
     public int size() { return modules.size(); }
 
     public void registerBuiltIns() {
-        // Built-in modules will be registered after their specifications and tests are added.
+        WatermarkModule watermark = new WatermarkModule();
+        CoordinatesModule coordinates = new CoordinatesModule();
+        register(watermark);
+        register(coordinates);
+        watermark.setEnabled(KochVisualsConfig.moduleEnabled("watermark", true));
+        coordinates.setEnabled(KochVisualsConfig.moduleEnabled("coordinates", false));
     }
 }
