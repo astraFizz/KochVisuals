@@ -1,0 +1,20 @@
+{
+  "schemaVersion": 1,
+  "id": "kochvisuals",
+  "version": "${version}",
+  "name": "Koch Visuals",
+  "description": "A visual-focused Minecraft client.",
+  "authors": ["Koch Visuals Team"],
+  "contact": {"sources": "https://github.com/astraFizz/KochVisuals"},
+  "license": "All-Rights-Reserved",
+  "environment": "client",
+  "entrypoints": {
+    "client": ["com.kochvisuals.client.KochVisualsClient"]
+  },
+  "depends": {
+    "fabricloader": ">=0.18.1",
+    "minecraft": "~1.21.11",
+    "java": ">=21",
+    "fabric-api": "*"
+  }
+}
