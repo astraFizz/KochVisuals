@@ -35,5 +35,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: koch-visuals-minecraft-1.21.11
-          path: minecraft/adapter-1.21.11/build/libs/*-remap.jar
+          path: |
+            minecraft/adapter-1.21.11/build/libs/koch-visuals-*.jar
+            !minecraft/adapter-1.21.11/build/libs/*-sources.jar
           if-no-files-found: error
