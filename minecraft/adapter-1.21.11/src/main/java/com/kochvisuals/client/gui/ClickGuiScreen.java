@@ -75,27 +75,6 @@ public final class ClickGuiScreen extends Screen {
     }
 
     @Override
-    public boolean mouseClicked(double mouseX, double mouseY, int button) {
-        if (button == 0) {
-            int panelWidth = Math.min(720, this.width - 40);
-            int left = (this.width - panelWidth) / 2;
-            int top = (this.height - Math.min(430, this.height - 40)) / 2;
-            int tabTop = top + 68;
-            int tabWidth = (panelWidth - 44) / ModuleCategory.values().length;
-            if (mouseY >= tabTop && mouseY <= tabTop + 28) {
-                for (int i = 0; i < ModuleCategory.values().length; i++) {
-                    int x = left + 22 + i * tabWidth;
-                    if (mouseX >= x && mouseX <= x + tabWidth - 5) {
-                        selectedCategory = ModuleCategory.values()[i];
-                        return true;
-                    }
-                }
-            }
-        }
-        return super.mouseClicked(mouseX, mouseY, button);
-    }
-
-    @Override
     public boolean isPauseScreen() {
         return false;
     }
