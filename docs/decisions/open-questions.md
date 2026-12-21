@@ -50,3 +50,12 @@ The approved behavior removes the profile record but preserves game files. Confi
 ## Release gate
 
 No item above should be represented as resolved until tested or explicitly decided by the project owner. Record outcomes in docs/decisions/ and docs/testing/.
+
+
+## Resolved decisions
+
+### RD-001 — Offline launch behavior
+- **Status:** Confirmed by project owner.
+- When the launcher has no internet connection, it must fully block Minecraft launch, even though Koch Account data is stored locally.
+- The launcher should explain that an internet connection is required and provide a retry action.
+- Do not silently fall back to offline play.
