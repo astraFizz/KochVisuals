@@ -30,6 +30,6 @@ public final class ModuleRegistry {
         register(watermark);
         register(coordinates);
         watermark.setEnabled(KochVisualsConfig.moduleEnabled("watermark", true));
-        coordinates.setEnabled(KochVisualsConfig.moduleEnabled("coordinates", false));
+        coordinates.setEnabled(KochVisualsConfig.moduleEnabled("coordinates", true));
     }
 }
