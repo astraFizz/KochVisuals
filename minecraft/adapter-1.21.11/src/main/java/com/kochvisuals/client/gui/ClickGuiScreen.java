@@ -7,6 +7,8 @@ import com.kochvisuals.core.module.ModuleRegistry;
 import com.kochvisuals.core.module.impl.WatermarkModule;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.input.MouseButtonEvent;
+import net.minecraft.client.input.KeyEvent;
+import org.lwjgl.glfw.GLFW;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.Style;
@@ -53,8 +55,8 @@ public final class ClickGuiScreen extends Screen {
         g.drawCenteredString(this.font, uiText(value), x, y, color);
     }
 
-    private int windowWidth() { return Math.min(850, Math.max(560, this.width - 36)); }
-    private int windowHeight() { return Math.min(510, Math.max(360, this.height - 36)); }
+    private int windowWidth() { return Math.min(720, Math.max(520, this.width - 72)); }
+    private int windowHeight() { return Math.min(440, Math.max(340, this.height - 72)); }
     private int left() { return (this.width - windowWidth()) / 2; }
     private int top() { return (this.height - windowHeight()) / 2; }
     private int navX() { return left() + 16; }
@@ -223,6 +225,15 @@ public final class ClickGuiScreen extends Screen {
 
         text(g, "LOCAL SETTINGS  ·  NO TELEMETRY", x + 22, y + h - 25, MUTED);
         super.render(g, mouseX, mouseY, delta);
+    }
+
+    @Override
+    public boolean keyPressed(KeyEvent event) {
+        if (event.key() == GLFW.GLFW_KEY_RIGHT_SHIFT) {
+            this.minecraft.setScreen(null);
+            return true;
+        }
+        return super.keyPressed(event);
     }
 
     @Override
