@@ -13,6 +13,7 @@ import java.util.Properties;
 public final class KochVisualsConfig {
     private static final Properties VALUES = new Properties();
     private static final Path FILE = FabricLoader.getInstance().getConfigDir().resolve("kochvisuals.properties");
+    private static final String[] HUD_POSITIONS = {"TOP_CENTER", "TOP_LEFT", "TOP_RIGHT", "BOTTOM_CENTER"};
 
     private KochVisualsConfig() { }
 
@@ -45,11 +46,27 @@ public final class KochVisualsConfig {
         save();
     }
 
+    public static String hudPosition() {
+        String value = VALUES.getProperty("hud.position", "TOP_CENTER");
+        for (String position : HUD_POSITIONS) if (position.equals(value)) return value;
+        return "TOP_CENTER";
+    }
+
+    public static String cycleHudPosition() {
+        String current = hudPosition();
+        int index = 0;
+        for (int i = 0; i < HUD_POSITIONS.length; i++) if (HUD_POSITIONS[i].equals(current)) index = i;
+        String next = HUD_POSITIONS[(index + 1) % HUD_POSITIONS.length];
+        VALUES.setProperty("hud.position", next);
+        save();
+        return next;
+    }
+
     public static float hudOpacity() {
         try {
-            return Math.max(0.35f, Math.min(1.0f, Float.parseFloat(VALUES.getProperty("hud.opacity", "0.78"))));
+            return Math.max(0.35f, Math.min(1.0f, Float.parseFloat(VALUES.getProperty("hud.opacity", "0.86"))));
         } catch (NumberFormatException ignored) {
-            return 0.78f;
+            return 0.86f;
         }
     }
 
