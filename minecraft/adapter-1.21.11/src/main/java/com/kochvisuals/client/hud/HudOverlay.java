@@ -46,13 +46,15 @@ public final class HudOverlay {
         int screenWidth = client.getWindow().getGuiScaledWidth();
         int screenHeight = client.getWindow().getGuiScaledHeight();
         int opacity = Math.round(KochVisualsConfig.hudOpacity() * 255);
-        int height = 32;
+        float scale = KochVisualsConfig.hudScale();
+        int baseHeight = 32;
         int pad = 14;
         int brandWidth = client.font.width(brand);
         int coordinateWidth = coordinates.isEmpty() ? 0 : client.font.width(coordinates);
         int dividerGap = coordinates.isEmpty() ? 0 : 17;
-        int width = pad * 2 + 9 + brandWidth + dividerGap + coordinateWidth;
-        width = Math.max(130, width);
+        int baseWidth = Math.max(130, pad * 2 + 9 + brandWidth + dividerGap + coordinateWidth);
+        int width = Math.round(baseWidth * scale);
+        int height = Math.round(baseHeight * scale);
 
         int x;
         int y;
@@ -66,25 +68,30 @@ public final class HudOverlay {
                 ? screenHeight - height - 14 : 10;
         x = Math.max(4, Math.min(screenWidth - width - 4, x));
 
+        g.pose().pushPose();
+        g.pose().translate(x, y, 0);
+        g.pose().scale(scale, scale, 1.0f);
+
         int base = (Math.round(opacity * .78f) << 24) | 0x07111D;
         int edge = (Math.round(opacity * .48f) << 24) | 0x8BA7C2;
         int glow = (Math.round(opacity * .12f) << 24) | 0x4C9DFF;
 
-        rounded(g, x - 3, y - 3, width + 6, height + 6, 18, 0x26000000);
-        rounded(g, x, y, width, height, 16, base);
-        rounded(g, x + 1, y + 1, width - 2, 1, 1, glow);
-        outline(g, x, y, width, height, edge);
-        rounded(g, x + 11, y + 12, 7, 7, 4, ACCENT);
-        rounded(g, x + 12, y + 13, 3, 3, 2, 0xFFFFFFFF);
+        rounded(g, -3, -3, baseWidth + 6, baseHeight + 6, 18, 0x26000000);
+        rounded(g, 0, 0, baseWidth, baseHeight, 16, base);
+        rounded(g, 1, 1, baseWidth - 2, 1, 1, glow);
+        outline(g, 0, 0, baseWidth, baseHeight, edge);
+        rounded(g, 11, 12, 7, 7, 4, ACCENT);
+        rounded(g, 12, 13, 3, 3, 2, 0xFFFFFFFF);
 
-        int textY = y + (height - client.font.lineHeight) / 2;
-        int brandX = x + 25;
+        int textY = (baseHeight - client.font.lineHeight) / 2;
+        int brandX = 25;
         g.drawString(client.font, brand, brandX, textY, TEXT, false);
         if (!coordinates.isEmpty()) {
             int dividerX = brandX + brandWidth + 10;
-            rounded(g, dividerX, y + 8, 1, height - 16, 1, 0x668AA0B8);
+            rounded(g, dividerX, 8, 1, baseHeight - 16, 1, 0x668AA0B8);
             g.drawString(client.font, coordinates, dividerX + 10, textY, MUTED, false);
         }
+        g.pose().popPose();
     }
 
     private static void outline(GuiGraphics g, int x, int y, int w, int h, int color) {
