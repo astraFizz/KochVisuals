@@ -13,18 +13,25 @@ import net.minecraft.network.chat.Style;
 import net.minecraft.network.chat.FontDescription;
 import net.minecraft.resources.Identifier;
 
-/** Interactive Dark Glass ClickGUI for Koch Visuals. */
+/**
+ * Responsive Dark Glass ClickGUI.
+ *
+ * The layout uses a fixed navigation rail and two content columns so that
+ * labels and controls do not collide when the game window is resized.
+ */
 public final class ClickGuiScreen extends Screen {
-    private static final int PANEL = 0xF0101722;
-    private static final int PANEL_INNER = 0xFF202B3A;
-    private static final int ROW = 0xFF26384B;
-    private static final int BLUE = 0xFF368BFF;
-    private static final int TEXT = 0xFFF2F6FC;
-    private static final int MUTED = 0xFF9CB3CC;
+    private static final int BACKDROP = 0xA6000000;
+    private static final int WINDOW = 0xF0141D2A;
+    private static final int SURFACE = 0xFF1B2736;
+    private static final int SURFACE_HOVER = 0xFF26384B;
+    private static final int BORDER = 0xFF304156;
+    private static final int BLUE = 0xFF398BFF;
+    private static final int TEXT = 0xFFF3F6FB;
+    private static final int MUTED = 0xFF9BAEC4;
     private static final Identifier UI_FONT = Identifier.withDefaultNamespace("uniform");
 
     private final ModuleRegistry modules;
-    private ModuleCategory selectedCategory = ModuleCategory.VISUALS;
+    private ModuleCategory selectedCategory = ModuleCategory.HUD;
     private String selectedModuleId;
 
     public ClickGuiScreen(ModuleRegistry modules) {
@@ -33,26 +40,32 @@ public final class ClickGuiScreen extends Screen {
         selectFirstModule();
     }
 
-    private Component uiText(String text) {
-        return Component.literal(text).setStyle(Style.EMPTY.withFont(new FontDescription.Resource(UI_FONT)));
+    private Component uiText(String value) {
+        return Component.literal(value).setStyle(
+                Style.EMPTY.withFont(new FontDescription.Resource(UI_FONT)));
     }
 
-    private void drawUiString(GuiGraphics graphics, String text, int x, int y, int color) {
-        graphics.drawString(this.font, uiText(text), x, y, color, false);
+    private void text(GuiGraphics g, String value, int x, int y, int color) {
+        g.drawString(this.font, uiText(value), x, y, color, false);
     }
 
-    private void drawCenteredUiString(GuiGraphics graphics, String text, int x, int y, int color) {
-        graphics.drawCenteredString(this.font, uiText(text), x, y, color);
+    private void centered(GuiGraphics g, String value, int x, int y, int color) {
+        g.drawCenteredString(this.font, uiText(value), x, y, color);
     }
 
-    private int panelWidth() { return Math.min(720, this.width - 40); }
-    private int panelHeight() { return Math.min(430, this.height - 40); }
-    private int left() { return (this.width - panelWidth()) / 2; }
-    private int top() { return (this.height - panelHeight()) / 2; }
-    private int tabTop() { return top() + 68; }
-    private int tabWidth() { return (panelWidth() - 44) / ModuleCategory.values().length; }
-    private int contentTop() { return tabTop() + 48; }
-    private int listRight() { return left() + 22 + (panelWidth() - 44) / 2; }
+    private int windowWidth() { return Math.min(850, Math.max(560, this.width - 36)); }
+    private int windowHeight() { return Math.min(510, Math.max(360, this.height - 36)); }
+    private int left() { return (this.width - windowWidth()) / 2; }
+    private int top() { return (this.height - windowHeight()) / 2; }
+    private int navX() { return left() + 16; }
+    private int navY() { return top() + 82; }
+    private int navWidth() { return 142; }
+    private int bodyX() { return navX() + navWidth() + 14; }
+    private int bodyY() { return top() + 70; }
+    private int bodyBottom() { return top() + windowHeight() - 42; }
+    private int listWidth() { return Math.max(210, Math.min(270, (windowWidth() - 210) / 2)); }
+    private int settingsX() { return bodyX() + listWidth() + 14; }
+    private int settingsWidth() { return left() + windowWidth() - 18 - settingsX(); }
 
     private void selectFirstModule() {
         selectedModuleId = modules.all().stream()
@@ -61,150 +74,215 @@ public final class ClickGuiScreen extends Screen {
                 .findFirst().orElse(null);
     }
 
-    @Override
-    public void render(GuiGraphics graphics, int mouseX, int mouseY, float delta) {
-        graphics.fill(0, 0, this.width, this.height, 0x99000000);
-        int left = left();
-        int top = top();
-        int width = panelWidth();
-        int height = panelHeight();
-
-        graphics.fill(left, top, left + width, top + height, PANEL);
-        graphics.fill(left, top, left + width, top + 3, BLUE);
-        drawUiString(graphics, "KOCH VISUALS", left + 22, top + 18, TEXT);
-        drawUiString(graphics, "Dark Glass  |  Right Shift to close", left + 22, top + 36, MUTED);
-
-        int tabWidth = tabWidth();
-        for (int i = 0; i < ModuleCategory.values().length; i++) {
-            ModuleCategory category = ModuleCategory.values()[i];
-            int x = left + 22 + i * tabWidth;
-            boolean hovered = mouseX >= x && mouseX <= x + tabWidth - 5
-                    && mouseY >= tabTop() && mouseY <= tabTop() + 28;
-            int color = category == selectedCategory ? 0xFF1765CC : (hovered ? 0xFF344A63 : PANEL_INNER);
-            graphics.fill(x, tabTop(), x + tabWidth - 5, tabTop() + 28, color);
-            drawCenteredUiString(graphics, category.name(), x + (tabWidth - 5) / 2, tabTop() + 10, TEXT);
-        }
-
-        int contentTop = contentTop();
-        int contentBottom = top + height - 22;
-        graphics.fill(left + 22, contentTop, left + width - 22, contentBottom, PANEL_INNER);
-        drawUiString(graphics, selectedCategory.name(), left + 38, contentTop + 14, BLUE);
-
-        int split = listRight();
-        graphics.fill(split, contentTop + 8, split + 1, contentBottom - 8, 0xFF344457);
-
-        int rowY = contentTop + 38;
-        boolean found = false;
-        for (ClientModule module : modules.all()) {
-            if (module.category() != selectedCategory) continue;
-            found = true;
-            boolean selected = module.id().equals(selectedModuleId);
-            boolean hovered = mouseX >= left + 34 && mouseX <= split - 12
-                    && mouseY >= rowY && mouseY <= rowY + 30;
-            graphics.fill(left + 34, rowY, split - 12, rowY + 30,
-                    selected ? 0xFF294B70 : (hovered ? 0xFF30445B : ROW));
-            drawUiString(graphics, module.id().toUpperCase(), left + 46, rowY + 10, TEXT);
-            String state = module.isEnabled() ? "ON" : "OFF";
-            drawUiString(graphics, state, split - 52, rowY + 10, module.isEnabled() ? BLUE : MUTED);
-            rowY += 36;
-        }
-
-        if (!found) {
-            drawUiString(graphics, "No modules in this category yet.", left + 38, contentTop + 58, TEXT);
-            drawUiString(graphics, "New approved visual modules will appear here.",
-                    left + 38, contentTop + 78, MUTED);
-        }
-
-        renderSettings(graphics, split + 18, contentTop + 14, mouseX, mouseY);
-        super.render(graphics, mouseX, mouseY, delta);
+    private String categoryLabel(ModuleCategory category) {
+        return switch (category) {
+            case VISUALS -> "Visuals";
+            case HUD -> "HUD";
+            case WORLD -> "World";
+            case PLAYER -> "Player";
+            case COMBAT -> "Combat";
+            case CLIENT -> "Client";
+        };
     }
 
-    private void renderSettings(GuiGraphics graphics, int x, int y, int mouseX, int mouseY) {
-        drawUiString(graphics, "MODULE SETTINGS", x, y, BLUE);
-        ClientModule selected = selectedModuleId == null ? null : modules.find(selectedModuleId).orElse(null);
+    private String moduleLabel(ClientModule module) {
+        String id = module.id();
+        if (id == null || id.isBlank()) return "Unknown module";
+        String[] words = id.replace('_', ' ').replace('-', ' ').split(" ");
+        StringBuilder label = new StringBuilder();
+        for (String word : words) {
+            if (word.isBlank()) continue;
+            if (!label.isEmpty()) label.append(' ');
+            label.append(Character.toUpperCase(word.charAt(0))).append(word.substring(1));
+        }
+        return label.toString();
+    }
+
+    @Override
+    public void render(GuiGraphics g, int mouseX, int mouseY, float delta) {
+        g.fill(0, 0, this.width, this.height, BACKDROP);
+
+        int x = left();
+        int y = top();
+        int w = windowWidth();
+        int h = windowHeight();
+
+        // Main glass surface and subtle frame.
+        g.fill(x, y, x + w, y + h, WINDOW);
+        g.fill(x, y, x + w, y + 3, BLUE);
+        g.fill(x, y + 3, x + 1, y + h, BORDER);
+        g.fill(x + w - 1, y + 3, x + w, y + h, BORDER);
+        g.fill(x + 1, y + h - 1, x + w - 1, y + h, BORDER);
+
+        text(g, "KOCH", x + 22, y + 19, BLUE);
+        text(g, "VISUALS", x + 65, y + 19, TEXT);
+        text(g, "CLIENT MODIFICATION  /  1.21.11", x + 22, y + 41, MUTED);
+        text(g, "RIGHT SHIFT  ·  CLOSE", x + w - 166, y + 25, MUTED);
+        g.fill(x + 16, y + 61, x + w - 16, y + 62, BORDER);
+
+        // Navigation rail.
+        int nx = navX();
+        int ny = navY();
+        g.fill(nx, ny, nx + navWidth(), bodyBottom(), SURFACE);
+        text(g, "NAVIGATION", nx + 12, ny + 12, MUTED);
+
+        int categoryY = ny + 34;
+        for (ModuleCategory category : ModuleCategory.values()) {
+            boolean active = category == selectedCategory;
+            boolean hovered = mouseX >= nx + 7 && mouseX <= nx + navWidth() - 7
+                    && mouseY >= categoryY && mouseY <= categoryY + 34;
+            if (active) {
+                g.fill(nx + 7, categoryY, nx + navWidth() - 7, categoryY + 34, 0xFF174B83);
+                g.fill(nx + 7, categoryY + 5, nx + 10, categoryY + 29, BLUE);
+            } else if (hovered) {
+                g.fill(nx + 7, categoryY, nx + navWidth() - 7, categoryY + 34, SURFACE_HOVER);
+            }
+            text(g, categoryLabel(category), nx + 19, categoryY + 12,
+                    active ? TEXT : MUTED);
+            categoryY += 39;
+        }
+
+        // Module list.
+        int bx = bodyX();
+        int by = bodyY();
+        int bw = listWidth();
+        int bottom = bodyBottom();
+        g.fill(bx, by, bx + bw, bottom, SURFACE);
+        text(g, categoryLabel(selectedCategory).toUpperCase(), bx + 14, by + 13, BLUE);
+        text(g, "MODULES", bx + 14, by + 31, MUTED);
+
+        int rowY = by + 54;
+        boolean any = false;
+        for (ClientModule module : modules.all()) {
+            if (module.category() != selectedCategory) continue;
+            any = true;
+            boolean active = module.id().equals(selectedModuleId);
+            boolean hovered = mouseX >= bx + 8 && mouseX <= bx + bw - 8
+                    && mouseY >= rowY && mouseY <= rowY + 42;
+            if (active) {
+                g.fill(bx + 8, rowY, bx + bw - 8, rowY + 42, 0xFF203D5B);
+                g.fill(bx + 8, rowY + 7, bx + 10, rowY + 35, BLUE);
+            } else if (hovered) {
+                g.fill(bx + 8, rowY, bx + bw - 8, rowY + 42, SURFACE_HOVER);
+            }
+            text(g, moduleLabel(module), bx + 19, rowY + 8, TEXT);
+            text(g, module.isEnabled() ? "ENABLED" : "DISABLED",
+                    bx + 19, rowY + 25, module.isEnabled() ? BLUE : MUTED);
+            int toggleX = bx + bw - 48;
+            int toggleColor = module.isEnabled() ? BLUE : 0xFF536274;
+            g.fill(toggleX, rowY + 14, toggleX + 27, rowY + 28, toggleColor);
+            int knobX = module.isEnabled() ? toggleX + 15 : toggleX + 2;
+            g.fill(knobX, rowY + 16, knobX + 10, rowY + 26, 0xFFFFFFFF);
+            rowY += 49;
+        }
+        if (!any) {
+            text(g, "Nothing here yet", bx + 15, by + 65, TEXT);
+            text(g, "Approved modules will appear", bx + 15, by + 84, MUTED);
+            text(g, "in this category.", bx + 15, by + 101, MUTED);
+        }
+
+        // Settings panel.
+        int sx = settingsX();
+        int sw = settingsWidth();
+        g.fill(sx, by, sx + sw, bottom, SURFACE);
+        text(g, "SETTINGS", sx + 15, by + 13, BLUE);
+        g.fill(sx + 15, by + 36, sx + sw - 15, by + 37, BORDER);
+
+        ClientModule selected = selectedModuleId == null
+                ? null : modules.find(selectedModuleId).orElse(null);
+        int sy = by + 54;
         if (selected == null || selected.category() != selectedCategory) {
-            drawUiString(graphics, "Select a module", x, y + 28, TEXT);
-            drawUiString(graphics, "to view its settings.", x, y + 46, MUTED);
-            return;
+            text(g, "Choose a module", sx + 15, sy, TEXT);
+            text(g, "Select a module from the", sx + 15, sy + 22, MUTED);
+            text(g, "list to see its options.", sx + 15, sy + 39, MUTED);
+        } else {
+            text(g, moduleLabel(selected), sx + 15, sy, TEXT);
+            text(g, selected.isEnabled() ? "Module is active" : "Module is inactive",
+                    sx + 15, sy + 19, selected.isEnabled() ? BLUE : MUTED);
+            sy += 48;
+
+            if (selected instanceof WatermarkModule watermark) {
+                g.fill(sx + 12, sy, sx + sw - 12, sy + 38, SURFACE_HOVER);
+                text(g, "Minecraft version", sx + 23, sy + 13, TEXT);
+                text(g, watermark.showVersion() ? "ON" : "OFF",
+                        sx + sw - 48, sy + 13, watermark.showVersion() ? BLUE : MUTED);
+                sy += 54;
+            }
         }
 
-        drawUiString(graphics, selected.id().toUpperCase(), x, y + 28, TEXT);
-        drawUiString(graphics, selected.isEnabled() ? "Currently enabled" : "Currently disabled",
-                x, y + 46, selected.isEnabled() ? BLUE : MUTED);
+        text(g, "HUD OPACITY", sx + 15, bottom - 73, MUTED);
+        int sliderX = sx + 15;
+        int sliderY = bottom - 49;
+        int sliderW = Math.max(90, sw - 70);
+        g.fill(sliderX, sliderY, sliderX + sliderW, sliderY + 5, 0xFF43546A);
+        int fill = Math.round(sliderW * KochVisualsConfig.hudOpacity());
+        g.fill(sliderX, sliderY, sliderX + fill, sliderY + 5, BLUE);
+        g.fill(sliderX + fill - 4, sliderY - 4, sliderX + fill + 4, sliderY + 9, TEXT);
+        text(g, Math.round(KochVisualsConfig.hudOpacity() * 100) + "%",
+                sliderX + sliderW + 10, sliderY - 3, MUTED);
 
-        int settingY = y + 82;
-        if (selected instanceof WatermarkModule watermark) {
-            graphics.fill(x, settingY - 5, x + 250, settingY + 22, ROW);
-            drawUiString(graphics, "Show Minecraft version", x + 9, settingY + 4, TEXT);
-            drawUiString(graphics, watermark.showVersion() ? "ON" : "OFF",
-                    x + 205, settingY + 4, watermark.showVersion() ? BLUE : MUTED);
-            settingY += 48;
-        }
-
-        drawUiString(graphics, "HUD background opacity", x, settingY, TEXT);
-        int barX = x;
-        int barY = settingY + 24;
-        int barWidth = 220;
-        graphics.fill(barX, barY, barX + barWidth, barY + 6, 0xFF43536A);
-        int fillWidth = Math.round(barWidth * KochVisualsConfig.hudOpacity());
-        graphics.fill(barX, barY, barX + fillWidth, barY + 6, BLUE);
-        drawUiString(graphics, Math.round(KochVisualsConfig.hudOpacity() * 100) + "%",
-                barX + barWidth + 10, barY - 4, MUTED);
-        drawUiString(graphics, "Click the bar to change", x, barY + 15, MUTED);
+        text(g, "LOCAL SETTINGS  ·  NO TELEMETRY", x + 22, y + h - 25, MUTED);
+        super.render(g, mouseX, mouseY, delta);
     }
 
     @Override
     public boolean mouseClicked(MouseButtonEvent click, boolean doubled) {
         if (click.button() != 0) return super.mouseClicked(click, doubled);
+        double mx = click.x();
+        double my = click.y();
 
-        double mouseX = click.x();
-        double mouseY = click.y();
-        int tabWidth = tabWidth();
-        if (mouseY >= tabTop() && mouseY <= tabTop() + 28) {
-            for (int i = 0; i < ModuleCategory.values().length; i++) {
-                int x = left() + 22 + i * tabWidth;
-                if (mouseX >= x && mouseX <= x + tabWidth - 5) {
-                    selectedCategory = ModuleCategory.values()[i];
-                    selectFirstModule();
-                    return true;
-                }
+        // Category navigation.
+        int nx = navX();
+        int categoryY = navY() + 34;
+        for (ModuleCategory category : ModuleCategory.values()) {
+            if (mx >= nx + 7 && mx <= nx + navWidth() - 7
+                    && my >= categoryY && my <= categoryY + 34) {
+                selectedCategory = category;
+                selectFirstModule();
+                return true;
             }
+            categoryY += 39;
         }
 
-        int split = listRight();
-        int rowY = contentTop() + 38;
+        // Module selection and enable switch.
+        int bx = bodyX();
+        int bw = listWidth();
+        int rowY = bodyY() + 54;
         for (ClientModule module : modules.all()) {
             if (module.category() != selectedCategory) continue;
-            if (mouseX >= left() + 34 && mouseX <= split - 12
-                    && mouseY >= rowY && mouseY <= rowY + 30) {
+            if (mx >= bx + 8 && mx <= bx + bw - 8 && my >= rowY && my <= rowY + 42) {
                 selectedModuleId = module.id();
                 module.setEnabled(!module.isEnabled());
                 KochVisualsConfig.setModuleEnabled(module.id(), module.isEnabled());
                 return true;
             }
-            rowY += 36;
+            rowY += 49;
         }
 
-        ClientModule selected = selectedModuleId == null ? null : modules.find(selectedModuleId).orElse(null);
+        // Watermark option and HUD opacity slider.
+        ClientModule selected = selectedModuleId == null
+                ? null : modules.find(selectedModuleId).orElse(null);
+        int sx = settingsX();
+        int sw = settingsWidth();
+        int sy = bodyY() + 54;
         if (selected != null && selected.category() == selectedCategory) {
-            int settingsX = split + 18;
-            int settingY = contentTop() + 14 + 82;
+            sy += 48;
             if (selected instanceof WatermarkModule watermark) {
-                if (mouseX >= settingsX && mouseX <= settingsX + 250
-                        && mouseY >= settingY - 5 && mouseY <= settingY + 22) {
+                if (mx >= sx + 12 && mx <= sx + sw - 12 && my >= sy && my <= sy + 38) {
                     watermark.setShowVersion(!watermark.showVersion());
                     KochVisualsConfig.setWatermarkShowVersion(watermark.showVersion());
                     return true;
                 }
-                settingY += 48;
             }
-            int barY = settingY + 24;
-            if (mouseX >= settingsX && mouseX <= settingsX + 220
-                    && mouseY >= barY - 5 && mouseY <= barY + 12) {
-                float value = (float) ((mouseX - settingsX) / 220.0);
-                KochVisualsConfig.setHudOpacity(Math.max(0.35f, Math.min(1.0f, value)));
-                return true;
-            }
+        }
+
+        int sliderX = sx + 15;
+        int sliderY = bodyBottom() - 49;
+        int sliderW = Math.max(90, sw - 70);
+        if (mx >= sliderX && mx <= sliderX + sliderW && my >= sliderY - 8 && my <= sliderY + 13) {
+            float value = (float) ((mx - sliderX) / sliderW);
+            KochVisualsConfig.setHudOpacity(Math.max(0.35f, Math.min(1.0f, value)));
+            return true;
         }
         return super.mouseClicked(click, doubled);
     }
