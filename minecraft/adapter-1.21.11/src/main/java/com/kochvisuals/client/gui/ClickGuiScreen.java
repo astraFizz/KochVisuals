@@ -35,6 +35,7 @@ public final class ClickGuiScreen extends Screen {
     private final ModuleRegistry modules;
     private ModuleCategory selectedCategory = ModuleCategory.HUD;
     private String selectedModuleId;
+    private String inputStatus = "INPUT: waiting";
 
     public ClickGuiScreen(ModuleRegistry modules) {
         super(Component.literal("Koch Visuals"));
@@ -224,11 +225,13 @@ public final class ClickGuiScreen extends Screen {
                 sliderX + sliderW + 10, sliderY - 3, MUTED);
 
         text(g, "LOCAL SETTINGS  ·  NO TELEMETRY", x + 22, y + h - 25, MUTED);
+        text(g, inputStatus, x + w - 190, y + h - 25, MUTED);
         super.render(g, mouseX, mouseY, delta);
     }
 
     @Override
     public boolean keyPressed(KeyEvent event) {
+        inputStatus = "INPUT: KEY " + event.key();
         if (event.key() == GLFW.GLFW_KEY_RIGHT_SHIFT) {
             this.minecraft.setScreen(null);
             return true;
@@ -238,6 +241,7 @@ public final class ClickGuiScreen extends Screen {
 
     @Override
     public boolean mouseClicked(MouseButtonEvent click, boolean doubled) {
+        inputStatus = "INPUT: CLICK " + Math.round(click.x()) + "," + Math.round(click.y()) + " B" + click.button();
         if (click.button() != 0) return super.mouseClicked(click, doubled);
         double mx = click.x();
         double my = click.y();
