@@ -75,6 +75,19 @@ public final class KochVisualsConfig {
         save();
     }
 
+    public static float hudScale() {
+        try {
+            return Math.max(0.65f, Math.min(1.50f, Float.parseFloat(VALUES.getProperty("hud.scale", "1.0"))));
+        } catch (NumberFormatException ignored) {
+            return 1.0f;
+        }
+    }
+
+    public static void setHudScale(float scale) {
+        VALUES.setProperty("hud.scale", Float.toString(Math.max(0.65f, Math.min(1.50f, scale))));
+        save();
+    }
+
     private static void save() {
         try {
             Files.createDirectories(FILE.getParent());
