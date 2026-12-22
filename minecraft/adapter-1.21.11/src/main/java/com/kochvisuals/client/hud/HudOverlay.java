@@ -5,58 +5,103 @@ import com.kochvisuals.core.module.ModuleRegistry;
 import com.kochvisuals.core.module.impl.WatermarkModule;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
 import net.minecraft.client.Minecraft;
-import net.minecraft.network.chat.Component;
-import net.minecraft.network.chat.Style;
-import net.minecraft.network.chat.FontDescription;
-import net.minecraft.resources.Identifier;
+import net.minecraft.client.gui.GuiGraphics;
 
 import java.util.Locale;
 
 public final class HudOverlay {
-    private static final Identifier FONT = Identifier.withDefaultNamespace("uniform");
+    private static final int TEXT = 0xFFF2F6FC;
+    private static final int MUTED = 0xFFB4C4D5;
+    private static final int ACCENT = 0xFF69B5FF;
 
     private HudOverlay() { }
 
     public static void register(ModuleRegistry modules) {
         HudElementRegistry.addLast(
-                Identifier.fromNamespaceAndPath("kochvisuals", "main_hud"),
+                net.minecraft.resources.Identifier.fromNamespaceAndPath("kochvisuals", "main_hud"),
                 (graphics, deltaTracker) -> {
                     Minecraft client = Minecraft.getInstance();
                     if (client.player == null || client.options.hideGui) return;
 
-                    graphics.pose().pushMatrix();
-                    try {
-                        int y = 8;
-                        if (modules.find("watermark").map(module -> module.isEnabled()).orElse(false)) {
-                            WatermarkModule watermark = (WatermarkModule) modules.find("watermark").orElseThrow();
-                            String label = watermark.showVersion()
-                                    ? "KOCH VISUALS  |  Minecraft 1.21.11"
-                                    : "KOCH VISUALS";
-                            y = drawPanelLine(graphics, client, label, y, 0xFF67A7FF);
-                        }
+                    boolean showWatermark = modules.find("watermark").map(module -> module.isEnabled()).orElse(false);
+                    boolean showCoordinates = modules.find("coordinates").map(module -> module.isEnabled()).orElse(false);
+                    if (!showWatermark && !showCoordinates) return;
 
-                        if (modules.find("coordinates").map(module -> module.isEnabled()).orElse(false)) {
-                            var player = client.player;
-                            String coordinates = String.format(Locale.ROOT, "XYZ  %.1f  /  %.1f  /  %.1f",
-                                    player.getX(), player.getY(), player.getZ());
-                            drawPanelLine(graphics, client, coordinates, y, 0xFFF2F6FC);
-                        }
-                    } finally {
-                        graphics.pose().popMatrix();
+                    String brand = showWatermark
+                            ? (KochVisualsConfig.watermarkShowVersion() ? "KOCH VISUALS  /  1.21.11" : "KOCH VISUALS")
+                            : "POSITION";
+                    String coordinates = "";
+                    if (showCoordinates) {
+                        var player = client.player;
+                        coordinates = String.format(Locale.ROOT, "X %.1f   Y %.1f   Z %.1f",
+                                player.getX(), player.getY(), player.getZ());
                     }
+
+                    drawIsland(graphics, client, brand, coordinates);
                 }
         );
     }
 
-    private static int drawPanelLine(net.minecraft.client.gui.GuiGraphics graphics,
-                                     Minecraft client, String value, int y, int textColor) {
-        Component text = Component.literal(value)
-                .setStyle(Style.EMPTY.withFont(new FontDescription.Resource(FONT)));
-        int width = client.font.width(text);
-        int alpha = Math.round(KochVisualsConfig.hudOpacity() * 190.0f);
-        graphics.fill(5, y - 3, width + 15, y + client.font.lineHeight + 3, (alpha << 24) | 0x0D1522);
-        graphics.fill(5, y - 3, 7, y + client.font.lineHeight + 3, 0xFF368BFF);
-        graphics.drawString(client.font, text, 11, y, textColor, true);
-        return y + client.font.lineHeight + 7;
+    private static void drawIsland(GuiGraphics g, Minecraft client, String brand, String coordinates) {
+        int screenWidth = client.getWindow().getGuiScaledWidth();
+        int screenHeight = client.getWindow().getGuiScaledHeight();
+        int opacity = Math.round(KochVisualsConfig.hudOpacity() * 255);
+        int height = 32;
+        int pad = 14;
+        int brandWidth = client.font.width(brand);
+        int coordinateWidth = coordinates.isEmpty() ? 0 : client.font.width(coordinates);
+        int dividerGap = coordinates.isEmpty() ? 0 : 17;
+        int width = pad * 2 + 9 + brandWidth + dividerGap + coordinateWidth;
+        width = Math.max(130, width);
+
+        int x;
+        int y;
+        switch (KochVisualsConfig.hudPosition()) {
+            case "TOP_LEFT" -> x = 12;
+            case "TOP_RIGHT" -> x = screenWidth - width - 12;
+            case "BOTTOM_CENTER" -> x = (screenWidth - width) / 2;
+            default -> x = (screenWidth - width) / 2;
+        }
+        y = "BOTTOM_CENTER".equals(KochVisualsConfig.hudPosition())
+                ? screenHeight - height - 14 : 10;
+        x = Math.max(4, Math.min(screenWidth - width - 4, x));
+
+        int base = (Math.round(opacity * .78f) << 24) | 0x07111D;
+        int edge = (Math.round(opacity * .48f) << 24) | 0x8BA7C2;
+        int glow = (Math.round(opacity * .12f) << 24) | 0x4C9DFF;
+
+        rounded(g, x - 3, y - 3, width + 6, height + 6, 18, 0x26000000);
+        rounded(g, x, y, width, height, 16, base);
+        rounded(g, x + 1, y + 1, width - 2, 1, 1, glow);
+        outline(g, x, y, width, height, edge);
+        rounded(g, x + 11, y + 12, 7, 7, 4, ACCENT);
+        rounded(g, x + 12, y + 13, 3, 3, 2, 0xFFFFFFFF);
+
+        int textY = y + (height - client.font.lineHeight) / 2;
+        int brandX = x + 25;
+        g.drawString(client.font, brand, brandX, textY, TEXT, false);
+        if (!coordinates.isEmpty()) {
+            int dividerX = brandX + brandWidth + 10;
+            rounded(g, dividerX, y + 8, 1, height - 16, 1, 0x668AA0B8);
+            g.drawString(client.font, coordinates, dividerX + 10, textY, MUTED, false);
+        }
+    }
+
+    private static void outline(GuiGraphics g, int x, int y, int w, int h, int color) {
+        g.fill(x + 13, y, x + w - 13, y + 1, color);
+        g.fill(x + 13, y + h - 1, x + w - 13, y + h, color);
+        g.fill(x, y + 13, x + 1, y + h - 13, color);
+        g.fill(x + w - 1, y + 13, x + w, y + h - 13, color);
+    }
+
+    private static void rounded(GuiGraphics g, int x, int y, int w, int h, int radius, int color) {
+        int r = Math.max(0, Math.min(radius, Math.min(w, h) / 2));
+        if (r == 0) { g.fill(x, y, x + w, y + h, color); return; }
+        g.fill(x, y + r, x + w, y + h - r, color);
+        for (int row = 0; row < r; row++) {
+            int inset = (int) Math.ceil(r - Math.sqrt(Math.max(0, r * r - (r - row - .5) * (r - row - .5))));
+            g.fill(x + inset, y + row, x + w - inset, y + row + 1, color);
+            g.fill(x + inset, y + h - row - 1, x + w - inset, y + h - row, color);
+        }
     }
 }
