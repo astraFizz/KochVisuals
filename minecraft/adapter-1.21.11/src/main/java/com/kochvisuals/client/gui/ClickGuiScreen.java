@@ -191,10 +191,19 @@ public final class ClickGuiScreen extends Screen {
             text(g, "Island position", sx + 22, oy + 66, TEXT);
             text(g, positionLabel(KochVisualsConfig.hudPosition()),
                     sx + Math.max(100, sw - 118), oy + 66, BLUE);
-            text(g, "HUD OPACITY", sx + 15, bottom - 65, MUTED);
-            int sliderX = sx + 15, sliderY = bottom - 43, sliderW = Math.max(70, sw - 82);
+            text(g, "ISLAND SIZE", sx + 15, bottom - 103, MUTED);
+            int sizeX = sx + 15, sizeY = bottom - 82, sizeW = Math.max(70, sw - 82);
+            rounded(g, sizeX, sizeY, sizeW, 4, 2, 0xFF52657A);
+            int sizeFill = Math.round(sizeW * (KochVisualsConfig.hudScale() - 0.65f) / 0.85f);
+            rounded(g, sizeX, sizeY, Math.max(2, sizeFill), 4, 2, BLUE);
+            rounded(g, sizeX + sizeFill - 4, sizeY - 4, 8, 12, 4, TEXT);
+            text(g, Math.round(KochVisualsConfig.hudScale() * 100) + "%",
+                    sizeX + sizeW + 9, sizeY - 4, MUTED);
+
+            text(g, "HUD OPACITY", sx + 15, bottom - 51, MUTED);
+            int sliderX = sx + 15, sliderY = bottom - 29, sliderW = Math.max(70, sw - 82);
             rounded(g, sliderX, sliderY, sliderW, 4, 2, 0xFF52657A);
-            int fill = Math.round(sliderW * KochVisualsConfig.hudOpacity());
+            int fill = Math.round(sliderW * (KochVisualsConfig.hudOpacity() - 0.35f) / 0.65f);
             rounded(g, sliderX, sliderY, Math.max(2, fill), 4, 2, BLUE);
             rounded(g, sliderX + fill - 4, sliderY - 4, 8, 12, 4, TEXT);
             text(g, Math.round(KochVisualsConfig.hudOpacity() * 100) + "%",
@@ -259,9 +268,14 @@ public final class ClickGuiScreen extends Screen {
                 KochVisualsConfig.cycleHudPosition();
                 return true;
             }
-            int sliderX = sx + 15, sliderY = bottom - 43, sliderW = Math.max(70, sw - 82);
+            int sizeX = sx + 15, sizeY = bottom - 82, sizeW = Math.max(70, sw - 82);
+            if (mx >= sizeX && mx <= sizeX + sizeW && my >= sizeY - 8 && my <= sizeY + 13) {
+                KochVisualsConfig.setHudScale(0.65f + (float) ((mx - sizeX) / sizeW) * 0.85f);
+                return true;
+            }
+            int sliderX = sx + 15, sliderY = bottom - 29, sliderW = Math.max(70, sw - 82);
             if (mx >= sliderX && mx <= sliderX + sliderW && my >= sliderY - 8 && my <= sliderY + 13) {
-                KochVisualsConfig.setHudOpacity((float) ((mx - sliderX) / sliderW));
+                KochVisualsConfig.setHudOpacity(0.35f + (float) ((mx - sliderX) / sliderW) * 0.65f);
                 return true;
             }
         }
