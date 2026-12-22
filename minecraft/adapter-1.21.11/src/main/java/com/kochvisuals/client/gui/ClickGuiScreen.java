@@ -32,8 +32,9 @@ public final class ClickGuiScreen extends Screen {
         selectFirstModule();
     }
 
-    private int windowWidth() { return Math.min(760, Math.max(320, this.width - 48)); }
-    private int windowHeight() { return Math.min(470, Math.max(300, this.height - 48)); }
+    // Smaller floating window: roughly 15% less width and height than the previous layout.
+    private int windowWidth() { return Math.min(650, Math.max(320, this.width - 48)); }
+    private int windowHeight() { return Math.min(400, Math.max(300, this.height - 48)); }
     private int left() { return (this.width - windowWidth()) / 2; }
     private int top() { return (this.height - windowHeight()) / 2; }
     private int navY() { return top() + 62; }
@@ -92,8 +93,10 @@ public final class ClickGuiScreen extends Screen {
 
     @Override
     public void renderBackground(GuiGraphics g, int mouseX, int mouseY, float delta) {
+        // Do not call blurBeforeThisStratum here. Screen rendering can invoke this
+        // background hook more than once in a frame; Minecraft's blur API permits
+        // only one invocation per frame and otherwise crashes with IllegalStateException.
         if (this.minecraft != null && this.minecraft.level != null) {
-            g.blurBeforeThisStratum();
             g.fill(0, 0, this.width, this.height, 0x52040A12);
         } else {
             super.renderBackground(g, mouseX, mouseY, delta);
@@ -105,7 +108,6 @@ public final class ClickGuiScreen extends Screen {
         renderBackground(g, mouseX, mouseY, delta);
         int x = left(), y = top(), w = windowWidth(), h = windowHeight();
 
-        // Floating glass window.
         rounded(g, x - 5, y - 4, w + 10, h + 8, 18, 0x33000000);
         rounded(g, x, y, w, h, 16, GLASS);
         rounded(g, x + 1, y + 1, w - 2, 1, 1, 0x55FFFFFF);
@@ -117,7 +119,6 @@ public final class ClickGuiScreen extends Screen {
         text(g, "LIQUID GLASS  /  CLIENT", x + 20, y + 34, MUTED);
         text(g, "RIGHT SHIFT  ·  CLOSE", x + w - 154, y + 22, MUTED);
 
-        // Top island navigation.
         int tabGap = 7;
         int tabWidth = Math.max(42, (w - 40 - tabGap * 5) / 6);
         int tabX = x + 20;
@@ -138,7 +139,6 @@ public final class ClickGuiScreen extends Screen {
             tabX += tabWidth + tabGap;
         }
 
-        // Module list and settings surfaces.
         int bx = listX(), by = bodyY(), bw = listWidth(), bottom = bodyBottom();
         rounded(g, bx, by, bw, bottom - by, 12, GLASS_LIGHT);
         rounded(g, settingsX(), by, settingsWidth(), bottom - by, 12, GLASS_LIGHT);
