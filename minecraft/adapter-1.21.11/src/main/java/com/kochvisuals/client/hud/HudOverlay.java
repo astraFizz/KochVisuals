@@ -2,7 +2,6 @@ package com.kochvisuals.client.hud;
 
 import com.kochvisuals.client.config.KochVisualsConfig;
 import com.kochvisuals.core.module.ModuleRegistry;
-import com.kochvisuals.core.module.impl.WatermarkModule;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
@@ -68,9 +67,9 @@ public final class HudOverlay {
                 ? screenHeight - height - 14 : 10;
         x = Math.max(4, Math.min(screenWidth - width - 4, x));
 
-        g.pose().pushPose();
-        g.pose().translate(x, y, 0);
-        g.pose().scale(scale, scale, 1.0f);
+        g.pose().pushMatrix();
+        g.pose().translate((float) x, (float) y);
+        g.pose().scale(scale, scale);
 
         int base = (Math.round(opacity * .78f) << 24) | 0x07111D;
         int edge = (Math.round(opacity * .48f) << 24) | 0x8BA7C2;
@@ -91,7 +90,7 @@ public final class HudOverlay {
             rounded(g, dividerX, 8, 1, baseHeight - 16, 1, 0x668AA0B8);
             g.drawString(client.font, coordinates, dividerX + 10, textY, MUTED, false);
         }
-        g.pose().popPose();
+        g.pose().popMatrix();
     }
 
     private static void outline(GuiGraphics g, int x, int y, int w, int h, int color) {
